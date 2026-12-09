@@ -43,6 +43,9 @@ def main():
     ap.add_argument("--skip-masters", action="store_true")
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--skip-checks", action="store_true")
+    ap.add_argument("--web", action="store_true",
+                    help="also cut and check the unicode-range web shards "
+                         "(full charset only)")
     ap.add_argument("--italic", action="store_true",
                     help="build the italic sibling font instead of the roman one")
     ap.add_argument("--iup-tolerance", type=float, default=2.0,
@@ -91,6 +94,14 @@ def main():
     if not args.skip_checks:
         run("check_vf", [py, "-u", "scripts/check_vf.py", ttf])
         run("check_shaping", [py, "-u", "scripts/check_shaping.py", ttf])
+        run("verify_final", [py, "-u", "scripts/verify_final.py", ttf])
+    if args.web:
+        if args.charset != "full":
+            raise SystemExit("--web only makes sense for the full charset: the "
+                             "shards are cut from the full font")
+        run("web", [py, "-u", "scripts/build_web_subsets.py",
+                    "--font", ttf, "--outdir", "fonts/web"])
+        run("check_web", [py, "-u", "scripts/check_web.py", "--font", ttf])
 
 
 if __name__ == "__main__":

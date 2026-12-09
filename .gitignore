@@ -1,4 +1,5 @@
-sources/
+sources/*
+!sources/rare-cjk-glyphs.json
 build/
 fonts/
 __pycache__/

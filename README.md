@@ -115,7 +115,7 @@ IVS（`cmap` format 14）也重建了：`葛` + U+FE00 指向 `uniF92C`，`、` 
 |---|---|
 | `sources/AnthSerifRoman.woff2` | anthropic.com 站内 `AnthropicSerif_Roman_Web`（专有，需自行取得） |
 | `sources/NotoSerifCJKsc-VF.ttf` | [notofonts/noto-cjk](https://github.com/notofonts/noto-cjk) `Serif/Variable/TTF/` 完整版（OFL 1.1） |
-| `sources/rare-cjk-glyphs.json` | 上游仓库 `assets/`（OFL 1.1） |
+| `sources/rare-cjk-glyphs.json` | 已随仓库提供（8 KB，补字轮廓） |
 
 ```bash
 pip install fonttools brotli uharfbuzz
@@ -126,9 +126,19 @@ python scripts/build_all.py --charset full
 # 只重跑后半段（母版已缓存）
 python scripts/build_all.py --charset full --skip-masters
 
-# Web 分片（西文 / 常用 / 韩文 / 其余）
+# Web 分片（西文 / 常用 / 韩文 / 其余）+ 覆盖校验
 python scripts/build_web_subsets.py --font fonts/full/ClaudeSerif-VF.ttf --outdir fonts/web
+python scripts/check_web.py --font fonts/full/ClaudeSerif-VF.ttf
 ```
+
+`build_all.py --web` 会把分片与 `check_web` 一起接在收尾阶段。三道校验各自把关：
+
+| 脚本 | 管什么 |
+|---|---|
+| `check_vf.py` | 结构：轴、实例、`hmtx`/`vmtx`、`locl` 注册、`ScriptList`/`LangSysRecord` 排序；会真跑 `instancer` |
+| `check_shaping.py` | 行为：HarfBuzz 逐条断言 `palt`/`halt`/`fwid`/`hwid`/竖排/IVS/`locl`/`kern` |
+| `verify_final.py` | 成品：原先被冻住的四个字是否真的随字重变、`vmtx`/IVS、`locl` 是否齐、`latn` 下宽度特性是否可达 |
+| `check_web.py` | 分片：每块声明的 `unicode-range` 与 cmap 一致、四块并集等于成品码位、`gvar`/`HVAR`/`vmtx`/`vhea` 未被裁掉 |
 
 | 阶段 | 耗时（cjk / full，两路并行） |
 |---|---|
